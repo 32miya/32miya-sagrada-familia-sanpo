@@ -1334,6 +1334,8 @@ function stampShot(src){ const img=new Image(); img.onload=()=>{ const c=makeCan
 /* ============================================================
    メインループ
    ============================================================ */
+/* 世界さんぽディフェンス（?td のときだけ。defence-castle/world/ のゲームが画面とカメラを受け持つ） */
+const TD=/[?&]td\b/.test(location.search);
 let START=true, last=performance.now(), T0=performance.now(), stepAcc=0, bellT=25, birdT=6;
 const tmpV=new THREE.Vector3(), fwd=new THREE.Vector3(), _q=new THREE.Quaternion(), _m=new THREE.Matrix4(), _s=new THREE.Vector3();
 let firstIn=false, firstTower=false, firstCrypt=false;
@@ -1390,7 +1392,7 @@ function step(dt,t){
 }
 let envK=0, miniT=0;
 function loop(now){ requestAnimationFrame(loop); const dt=Math.min(.1,(now-last)/1000); last=now; const t=(now-T0)/1000;
-  if(!START) step(dt,t); else { const a=t*.04; camera.position.set(150+Math.sin(a)*6,4+Math.sin(a*.7)*1.5,22+Math.cos(a)*10); camera.lookAt(30,58,0); const d=window.SUND; sun.position.set(60+d.x*400,d.y*400,d.z*400); sun.target.position.set(60,0,0); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate=true; }
+  if(TD&&window.SekaiTD&&SekaiTD.ready){ SekaiTD.frame(dt,t); if(typeof animWorld==='function') animWorld(dt,t); } else if(!START) step(dt,t); else { const a=t*.04; camera.position.set(150+Math.sin(a)*6,4+Math.sin(a*.7)*1.5,22+Math.cos(a)*10); camera.lookAt(30,58,0); const d=window.SUND; sun.position.set(60+d.x*400,d.y*400,d.z*400); sun.target.position.set(60,0,0); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate=true; }
   if(needRefl>0){ needRefl--; if(needRefl===0) updateRefl(); }
   sky.position.copy(camera.position);
   renderer.render(scene,camera);
@@ -1559,6 +1561,21 @@ TOURIMG.forEach(([f,h],ti)=>loadImg(f,t=>{ const asp=t.image.width/t.image.heigh
 { const _tap=tapAt; tapAt=function(cx,cy){ if(SPR.length&&PMODE){ ray.setFromCamera({x:cx/innerWidth*2-1,y:-cy/innerHeight*2+1},camera); ray.far=14; const hits=SPR.map(S=>ray.intersectObject(S.im,false)[0]).filter(Boolean).sort((a,b)=>a.distance-b.distance); const h=hits[0];
     if(h&&ERA!=='26'){ const L=LINES[ERA]||LINES.n; say('見学の人',pick(ERA==='k'?L.concat(LINES.n):L),5); SND.blip(); return; } } _tap(cx,cy); }; }
 
+</script>
+<script>
+/* 世界さんぽディフェンスの入口（?td のときだけ。地形・高さ・時代の切り替えをゲームに渡して、defence-castle/world/ を読む） */
+if(TD){
+  $('start').hidden=true;
+  if(typeof setTide==='function'&&typeof tideStep==='function'){ setTide(0,true); tideStep(60); }   /* 潮が引いた干潟を敵が渡ってくる */
+  const GF=typeof groundY==='function'?groundY:typeof groundAt==='function'?((x,z)=>{ const v=groundAt(x,z); return v==null?0:v; }):typeof terrH==='function'?terrH:(()=>0);
+  window.__sekai={THREE,scene,camera,renderer,hemi:typeof hemi!=='undefined'?hemi:null,sun:typeof sun!=='undefined'?sun:null,setEra,setQual:typeof setQual==='function'?setQual:null,
+    groundY:GF,surfaceAt,blocked,
+    hy:(x,z,y)=>{ const g=GF(x,z); const s=surfaceAt(x,z,y==null?g+12:y); return s>-1e8?Math.max(g,s):g; },
+    keep:(typeof sky!=='undefined'?[sky]:[]).concat(typeof TERR!=='undefined'?TERR:[],typeof LAKES!=='undefined'?LAKES:[],typeof WATERS!=='undefined'?WATERS:[],typeof WATER!=='undefined'&&WATER&&WATER.isObject3D?[WATER]:[]),
+    hide:()=>[window.PIM,typeof PIMn!=='undefined'?PIMn:null,typeof PIMp!=='undefined'?PIMp:null].filter(Boolean)};
+  window.TD_MAP='sagrada'; window.TD_GAME_URL='/defence-castle/world/';
+  for(const src of ['/defence-castle/world/stages.js','/defence-castle/world/maps/sagrada.js','/defence-castle/world/td.js']){ const sc=document.createElement('script'); sc.src=src; sc.async=false; document.body.appendChild(sc); }
+}
 </script>
 <!-- sekai-portal:begin（世界さんぽ入口へ戻るボタン・各名所共通。このブロックごと </body> の直前に貼る） -->
 <style>
